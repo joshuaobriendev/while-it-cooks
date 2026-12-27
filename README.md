@@ -13,7 +13,7 @@ Send Claude a job. If it's still going after 10 seconds, a slim window opens at 
 You need Windows 10 or 11, [Claude Code](https://claude.com/claude-code) 2.1.139 or newer (desktop app or terminal) and a Chromium browser: Brave, Chrome, Edge or Vivaldi.
 
 ```powershell
-git clone https://github.com/Chillinovrhere/while-it-cooks.git
+git clone https://github.com/joshuaobriendev/while-it-cooks.git
 cd while-it-cooks
 powershell -ExecutionPolicy Bypass -File install.ps1
 ```
