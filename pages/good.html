@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<!-- Nothing on this page can reach the internet. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Good for you</title>
+<style>
+  :root { --paper: #fbfcfc; --ink: #17191b; --red: #b8001f; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: var(--ink); font: 16px/1.5 "Cascadia Mono", Consolas, monospace;
+    background: repeating-linear-gradient(0deg, #ffffff07 0 1px, #0000 1px 3px, #00000012 3px 4px, #0000 4px 7px), #25292c;
+  }
+  .rail {
+    position: sticky; top: 0; z-index: 2; height: 34px;
+    background: linear-gradient(#e3e7e9, #a9b0b4 18%, #868e92 55%, #a4abaf 60%, #596064); box-shadow: 0 5px 9px #000a;
+  }
+  main {
+    position: relative; max-width: 480px; margin: -8px auto 48px; padding: 40px 24px 20px; width: calc(100% - 20px);
+    background: var(--paper); filter: drop-shadow(0 8px 10px #0008); animation: feed .5s steps(9);
+  }
+  main::after { /* torn off the printer */
+    content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 9px;
+    background: linear-gradient(135deg, var(--paper) 50%, #0000 50%) 0 0 / 12px 12px repeat-x, linear-gradient(225deg, var(--paper) 50%, #0000 50%) 0 0 / 12px 12px repeat-x;
+  }
+  @keyframes feed { from { transform: translateY(-70px); } }
+
+  h1, h2 { font-weight: 700; line-height: 1.05; transform: scaleY(1.4); transform-origin: 0 0; margin: 0; }
+  h1 { font-size: clamp(28px, 8.6vw, 38px); letter-spacing: -.03em; padding-bottom: 20px; }
+  h2 { font-size: 27px; color: var(--red); margin: 26px 0 28px; }
+  p { margin: 0 0 12px; }
+  ol { margin: 0 0 14px; padding-left: 1.7em; font-size: 17px; }
+  [hidden] { display: none !important; }
+
+  button { padding: 10px 14px; border: 2px solid var(--ink); border-radius: 0; background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+  button.main, button:hover { background: var(--ink); color: var(--paper); }
+  button.main:hover { background: #42494d; }
+  :focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .row > * { flex: 1 1 auto; }
+
+  /* Which half of the docket you're on: the current one is just printed bold and underlined. */
+  .pick { display: flex; gap: 26px; border: dashed; border-width: 2px 0; padding: 4px 0; }
+  .pick button { border: 0; padding: 6px 0; font-weight: 400; }
+  .pick button:hover { background: none; color: inherit; text-decoration: underline; }
+  .pick [aria-pressed=true] { font-weight: 700; text-decoration: underline 3px var(--red); text-underline-offset: 6px; }
+
+  /* The timer prints itself across the paper. */
+  .clock { font-size: 64px; font-weight: 700; line-height: 1; transform: scaleY(1.25); transform-origin: 0 0; margin: 8px 0 26px; }
+  .clock small { font-size: 20px; margin-left: 8px; }
+  .tape { display: grid; grid-template-columns: repeat(30, 1fr); gap: 3px; margin: 0 0 18px; }
+  .tape span { height: 14px; border-bottom: 2px solid #747b7f; }
+  .tape span.used { background: var(--ink); border-color: var(--ink); }
+
+  .flash {
+    display: flex; flex-direction: column; justify-content: center; width: 100%; min-height: 250px; margin: 0 0 16px; padding: 20px 0;
+    border: dashed; border-width: 0 0 2px; font-size: 25px; line-height: 1.35; text-align: left; overflow-wrap: anywhere;
+  }
+  .flash:hover { background: none; color: inherit; }
+  .flash.long { font-size: 18px; }
+  .flash span { font-size: 16px; font-weight: 400; margin-bottom: 12px; }
+  .flash.back b { color: var(--red); }
+  details { border-top: 2px dashed; margin-top: 24px; padding-top: 12px; }
+  summary { cursor: pointer; font-weight: 700; margin-bottom: 10px; }
+  textarea { width: 100%; height: 130px; padding: 8px; border: 2px solid var(--ink); border-radius: 0; background: #fff; color: inherit; font: inherit; resize: vertical; }
+  label.tick { display: flex; gap: 10px; align-items: baseline; margin: 6px 0 12px; }
+  input { accent-color: var(--ink); width: 17px; height: 17px; flex: none; position: relative; top: 2px; }
+  #saved { margin: 12px 0 0; }
+
+  @media (prefers-reduced-motion: reduce) { main { animation: none; } }
+</style>
+</head>
+<body>
+<div class="rail"></div>
+<main>
+  <h1>Good for you</h1>
+  <div class="pick">
+    <button id="pick-stretch">Stretch</button>
+    <button id="pick-cards">Flash cards</button>
+  </div>
+
+  <section id="stretch">
+    <h2 id="name"></h2>
+    <ol id="steps"></ol>
+    <p>Go gently, and skip anything that hurts.</p>
+    <div class="clock"><span id="left">30</span><small id="cue">seconds</small></div>
+    <div class="tape" id="tape" aria-hidden="true"></div>
+    <div class="row">
+      <button class="main" id="start">Start</button>
+      <button id="another">Different one</button>
+    </div>
+  </section>
+
+  <section id="cards">
+    <button class="flash" id="flash" aria-live="polite"><span id="side"></span><b id="words"></b></button>
+    <div class="row">
+      <button class="main" id="flip">Flip</button>
+      <button id="next">Next card</button>
+    </div>
+    <p style="margin-top: 14px">Keys: space flips, right arrow is next.</p>
+    <details id="own">
+      <summary>Add your own cards</summary>
+      <p><label for="mine">One per line, question = answer. They stay in this browser on your PC.</label></p>
+      <textarea id="mine" spellcheck="false" placeholder="Capital of Peru = Lima"></textarea>
+      <label class="tick"><input type="checkbox" id="only"> Only show mine</label>
+      <button id="keep">Save cards</button>
+      <p id="saved" role="status"></p>
+    </details>
+  </section>
+</main>
+<div role="status" id="say" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+// Two-sided ones get a "swap sides" halfway through.
+const STRETCHES = [
+  { name: 'Shoulder rolls', steps: ['Sit tall and let your arms hang.', 'Roll both shoulders up, back and down, slowly.', 'Go the other way at halfway.'], half: 'other way' },
+  { name: 'Ear to shoulder', steps: ['Sit tall and look straight ahead.', 'Let one ear drop towards that shoulder. No pulling.', 'Swap sides at halfway.'], half: 'swap sides' },
+  { name: 'Wrists', steps: ['Hold one arm out in front, palm up.', 'Use your other hand to ease those fingers down and back.', 'Swap hands at halfway.'], half: 'swap hands' },
+  { name: 'Reach for the roof', steps: ['Stand up, or stay seated.', 'Link your fingers and push your palms up.', 'Keep breathing and let your shoulders drop.'] },
+  { name: 'Slow twist', steps: ['Sit tall with both feet flat on the floor.', 'Turn your chest to one side and rest a hand on the chair back.', 'Swap sides at halfway.'], half: 'swap sides' },
+  { name: 'Open up', steps: ['Stand, or sit forward on your chair.', 'Link your hands behind your back.', 'Draw your shoulder blades together and lift your chest a little.'] },
+  { name: 'Heel raises', steps: ['Stand up and hold the desk, not the chair with wheels.', 'Rise onto your toes, then lower slowly.', 'Keep going until the timer runs out.'] },
+  { name: 'Long look', steps: ['Look at the furthest thing you can see. Out a window is best.', 'Let your hands rest in your lap.', 'Blink. You were probably due.'] },
+];
+
+const SHORTCUTS = `Paste something you copied earlier = Win + V, then pick it (turn it on the first time)
+Take a picture of part of the screen = Win + Shift + S
+Open the emoji panel = Win + . (full stop)
+Lock your PC = Win + L
+Open File Explorer = Win + E
+Show the desktop, then bring it all back = Win + D
+Snap a window to one half of the screen = Win + Left or Right arrow
+Move a window to your other monitor = Win + Shift + Left or Right arrow
+See every open window at once = Win + Tab
+Make a new virtual desktop = Win + Ctrl + D
+Type by talking = Win + H
+Open Settings = Win + I
+Zoom in on the screen = Win + Plus, and Win + Esc to stop
+Open Task Manager directly = Ctrl + Shift + Esc
+Reopen the browser tab you just closed = Ctrl + Shift + T
+Jump to the browser's address bar = Ctrl + L
+Rename the selected file = F2
+Make a new folder in File Explorer = Ctrl + Shift + N
+Delete the whole word before the cursor = Ctrl + Backspace`;
+
+// ---- Remembering things. Some browsers block storage, so every read and write is allowed to fail.
+const memory = {};
+function load(key) {
+  try { return localStorage.getItem('whileitcooks.' + key) ?? memory[key] ?? ''; } catch { return memory[key] ?? ''; }
+}
+function store(key, value) {
+  memory[key] = value;
+  try { localStorage.setItem('whileitcooks.' + key, value); return true; } catch { return false; }
+}
+
+// ---- Stretches
+let stretch, ticking, endsAt;
+
+function showStretch() {
+  stretch = (parseInt(load('stretch')) || 0) % STRETCHES.length;
+  store('stretch', stretch + 1); // a different one next time
+  $('name').textContent = STRETCHES[stretch].name;
+  $('steps').replaceChildren(...STRETCHES[stretch].steps.map(s => Object.assign(document.createElement('li'), { textContent: s })));
+  stop();
+}
+
+function clock(left, cue) {
+  $('left').textContent = left;
+  $('cue').textContent = cue;
+  [...$('tape').children].forEach((square, i) => square.classList.toggle('used', i < 30 - left));
+}
+
+function stop() {
+  clearInterval(ticking);
+  ticking = 0;
+  clock(30, 'seconds');
+  $('start').textContent = 'Start';
+}
+
+function tick() {
+  const left = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000)), half = STRETCHES[stretch].half;
+  const cue = left === 0 ? 'done, nice' : half && left <= 15 ? half : 'seconds';
+  if (cue !== $('cue').textContent) $('say').textContent = cue;
+  clock(left, cue);
+  if (left > 0) return;
+  clearInterval(ticking);
+  ticking = 0;
+  $('start').textContent = 'Go again';
+}
+
+$('start').onclick = () => {
+  if (ticking) return stop();
+  endsAt = Date.now() + 30000;
+  $('say').textContent = 'Go';
+  $('start').textContent = 'Stop';
+  ticking = setInterval(tick, 200);
+  tick();
+};
+$('another').onclick = showStretch;
+$('tape').append(...Array.from({ length: 30 }, () => document.createElement('span')));
+
+// ---- Flash cards
+let deck = [], at = 0, flipped = false;
+
+/// "question = answer" lines to cards. " = " wins over a bare "=", so "x=2 or y=2 = a tie" works. Lines without both halves are left out.
+function parse(text) {
+  return text.split('\n').map(line => {
+    const spaced = line.indexOf(' = '), i = spaced > 0 ? spaced + 1 : line.indexOf('=');
+    return { q: line.slice(0, i).trim(), a: line.slice(i + 1).trim(), ok: i > 0 };
+  }).filter(c => c.ok && c.q && c.a);
+}
+
+function deal() {
+  const mine = parse(load('cards'));
+  deck = mine.length && load('only') === '1' ? mine : [...mine, ...parse(SHORTCUTS)];
+  for (let i = deck.length - 1; i > 0; i--) { // shuffle
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  at = 0;
+  flipped = false;
+  showCard();
+}
+
+function showCard() {
+  const words = flipped ? deck[at].a : deck[at].q;
+  $('side').textContent = flipped ? 'Answer' : 'Question';
+  $('words').textContent = words;
+  $('flash').classList.toggle('back', flipped);
+  $('flash').classList.toggle('long', words.length > 110);
+}
+
+function flip() { flipped = !flipped; showCard(); }
+function next() { at = (at + 1) % deck.length; flipped = false; showCard(); }
+$('flash').onclick = $('flip').onclick = flip;
+$('next').onclick = next;
+
+addEventListener('keydown', e => {
+  if ($('cards').hidden || e.ctrlKey || e.altKey || e.metaKey || e.target.closest('textarea, input, summary')) return;
+  if (e.key === 'ArrowRight') next();
+  else if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); flip(); } // on a button, space presses the button
+});
+
+$('mine').value = load('cards');
+$('only').checked = load('only') === '1';
+$('keep').onclick = () => {
+  const text = $('mine').value, good = parse(text).length, skipped = text.split('\n').filter(l => l.trim()).length - good;
+  const kept = [store('cards', text), store('only', $('only').checked ? '1' : '0')].every(Boolean);
+  deal();
+  const cards = n => n + (n === 1 ? ' card' : ' cards'), lines = n => n + (n === 1 ? ' line' : ' lines');
+  $('saved').textContent = (kept ? cards(good) + ' saved.' : cards(good) + ' ready, but your browser is blocking storage, so they go when this window closes.')
+    + (skipped ? ' Skipped ' + lines(skipped) + ' without a question = answer.' : '');
+};
+
+// ---- Which half to show: the other one from last time, or whichever you pick.
+function show(which) {
+  if (ticking) stop();
+  for (const id of ['stretch', 'cards']) {
+    $(id).hidden = id !== which;
+    $('pick-' + id).setAttribute('aria-pressed', id === which);
+  }
+}
+$('pick-stretch').onclick = () => show('stretch');
+$('pick-cards').onclick = () => show('cards');
+
+const last = load('last') || (Math.random() < .5 ? 'stretch' : 'cards'), today = last === 'stretch' ? 'cards' : 'stretch';
+store('last', today);
+showStretch();
+deal();
+show(today);
+</script>
+</body>
+</html>

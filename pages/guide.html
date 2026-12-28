@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<!-- Nothing on this page can reach the internet. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>While It Cooks guide</title>
+<style>
+  :root { --paper: #fbfcfc; --ink: #17191b; --red: #b8001f; --steel: #25292c; --rail: 34px; }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: calc(var(--rail) + 16px); }
+  body {
+    margin: 0; color: var(--ink); font: 16px/1.5 "Cascadia Mono", Consolas, monospace;
+    /* Brushed stainless: fine grain, with a panel join every so often. */
+    background: repeating-linear-gradient(90deg, #0000 0 538px, #14171999 538px 540px, #ffffff12 540px 541px),
+      repeating-linear-gradient(0deg, #ffffff07 0 1px, #0000 1px 3px, #00000012 3px 4px, #0000 4px 7px), var(--steel);
+  }
+
+  /* The rail the dockets hang off. They slide under it as you scroll. */
+  .rail {
+    position: sticky; top: 0; z-index: 2; height: var(--rail);
+    background: linear-gradient(#e3e7e9, #a9b0b4 18%, #868e92 55%, #a4abaf 60%, #596064); box-shadow: 0 5px 9px #000a;
+  }
+  main { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 0 44px; padding: 0 12px 56px; }
+  .docket {
+    position: relative; flex: 1 1 340px; min-width: 0; margin: -8px 0 48px; padding: 44px 26px 18px;
+    background: var(--paper); filter: drop-shadow(0 8px 10px #0008); animation: feed .5s steps(9);
+  }
+  .docket::after { /* torn off the printer */
+    content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 9px;
+    background: linear-gradient(135deg, var(--paper) 50%, #0000 50%) 0 0 / 12px 12px repeat-x, linear-gradient(225deg, var(--paper) 50%, #0000 50%) 0 0 / 12px 12px repeat-x;
+  }
+  .order { max-width: 620px; flex-grow: 1.5; }
+  .floor { max-width: 460px; }
+  @keyframes feed { from { transform: translateY(-70px); } }
+
+  /* Docket printers do "big" by printing double height. */
+  h1, h2 { font-weight: 700; line-height: 1; transform: scaleY(1.45); transform-origin: 0 0; }
+  h1 { font-size: clamp(30px, 8.4vw, 46px); letter-spacing: -.03em; margin: 0 0 .75em; }
+  h2 { display: flex; align-items: center; gap: 12px; font-size: 21px; color: var(--red); margin: 34px 0 24px; }
+  h2::after { content: ""; flex: 1; border-top: 2px dashed; }
+  h3 { font-size: 17px; line-height: 1.35; margin: 22px 0 2px; }
+  p { margin: 0 0 12px; }
+  .lead { font-size: 18px; }
+  .slip { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 20px; border: dashed var(--ink); border-width: 2px 0; padding: 7px 0; margin: 18px 0; }
+  .warn { color: var(--red); font-weight: 700; }
+  .end { text-align: center; border-top: 2px dashed; margin: 30px 0 0; padding-top: 14px; }
+  ol { margin: 0; padding-left: 1.7em; }
+  li { margin-bottom: 14px; }
+  li p { margin: 0; }
+  code { font: inherit; font-weight: 700; overflow-wrap: anywhere; }
+
+  /* One order line: the command, dots, then "copy" where the price would be. */
+  .copy {
+    display: flex; align-items: baseline; gap: 9px; width: 100%; min-height: 34px; margin: 0; padding: 4px 0; border: 0;
+    background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+  }
+  .copy[hidden] { display: none; }
+  .copy b { font-size: 18px; min-width: 0; overflow-wrap: anywhere; }
+  .copy::before { content: ""; order: 1; flex: 1; min-width: 14px; border-bottom: 2px dotted #747b7f; }
+  .copy i { order: 2; font-style: normal; text-decoration: underline; text-underline-offset: 3px; }
+  .copy:hover { background: var(--ink); color: var(--paper); box-shadow: 0 0 0 5px var(--ink); }
+  .copy.done i { color: var(--red); font-weight: 700; text-decoration: none; }
+  .copy.done:hover i { color: inherit; }
+  .copy + p { margin-bottom: 10px; }
+  #config { margin-bottom: 14px; }
+  :focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+  .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  @media (max-width: 480px) { .docket { padding-left: 18px; padding-right: 18px; } main { padding-left: 8px; padding-right: 8px; } }
+  @media (prefers-reduced-motion: reduce) { .docket { animation: none; } }
+</style>
+</head>
+<body>
+<div class="rail"></div>
+<main>
+  <article class="docket order">
+    <h1>While It Cooks</h1>
+    <p class="lead">Give Claude a job. If it takes more than 10 seconds, a slim window of short videos opens beside it. When Claude's done, it closes and you're back on.</p>
+    <div class="slip"><span>Table: yours</span><span>Cook: Claude</span><span id="printed"></span></div>
+
+    <h2>Do this first</h2>
+    <ol>
+      <li>
+        <button class="copy"><b>reels login</b></button>
+        <p>Type that to Claude like a normal message. Your sites open in one browser window, a tab each. Sign in once and close it.</p>
+      </li>
+      <li>
+        <p>Then send Claude something that takes more than 10 seconds, and stay on Claude while it works. This usually does it:</p>
+        <button class="copy"><b>Read every file in this folder and explain what it does</b></button>
+      </li>
+    </ol>
+
+    <h2>Pick what you watch</h2>
+    <p>Click a command to copy it, then send it to Claude. Your PC catches it on the way, so it doesn't use any of your Claude usage.</p>
+    <button class="copy"><b>reels mix</b></button>
+    <p>All your sites, one each time it opens. It starts out like this.</p>
+    <button class="copy"><b>reels shorts</b></button>
+    <p>Only YouTube Shorts.</p>
+    <button class="copy"><b>reels ig</b></button>
+    <p>Only Instagram Reels.</p>
+    <button class="copy"><b>reels x</b></button>
+    <p>Only X.</p>
+    <button class="copy"><b>reels tiktok</b></button>
+    <p>Only TikTok. It's not in the mix unless you add it.</p>
+    <button class="copy"><b>reels saved</b></button>
+    <p>Only the reels you've saved. Put your saved page's address in the settings first.</p>
+    <button class="copy"><b>reels good</b></button>
+    <p>Desk stretches and flash cards. The salad option.</p>
+    <p>Added another site to your settings? Its name works too, like <code>reels duolingo</code>. Your pick sticks until you change it, and picking one turns reels back on.</p>
+
+    <h2>Quiet time</h2>
+    <button class="copy"><b>reels off</b></button>
+    <p>Shuts the window and keeps it off, even after a restart.</p>
+    <button class="copy"><b>reels off 1h</b></button>
+    <p>Off for an hour, then back on by itself. <code>30m</code>, <code>45 min</code> and <code>2 hours</code> work too.</p>
+    <button class="copy"><b>reels on</b></button>
+    <p>Back on.</p>
+    <button class="copy"><b>reels</b></button>
+    <p>Flips it. On goes off, off goes on.</p>
+
+    <h2>Your numbers</h2>
+    <button class="copy"><b>reels stats</b></button>
+    <p>How often it opened, how long you watched and how often you shut it yourself.</p>
+    <button class="copy"><b>reels card</b></button>
+    <p>Your last 7 days as a picture you can save or share.</p>
+
+    <h2>Fix things</h2>
+    <button class="copy"><b>reels login</b></button>
+    <p>Opens your sites again if one has signed you out.</p>
+    <button class="copy"><b>reels reset</b></button>
+    <p>Dragged the window somewhere silly? This puts it back at the right edge.</p>
+    <button class="copy"><b>reels help</b></button>
+    <p>Reprints this docket.</p>
+    <p class="end">No substitutions. Actually, heaps of substitutions.</p>
+  </article>
+
+  <article class="docket floor">
+    <h2 style="margin-top: 0">Questions from the floor</h2>
+
+    <h3>When does it open?</h3>
+    <p>Once Claude has been working for 10 seconds. Claude has to be in front, and you have to have touched the PC in the last 30 seconds, so jobs that run while you're away don't set it off.</p>
+
+    <h3>When does it close?</h3>
+    <p>When Claude's done, a small bar counts down 3 seconds with an oven ding, then the window closes. Send another message before it hits zero and it stays. It never stays up longer than 10 minutes.</p>
+
+    <h3>What if Claude asks for permission?</h3>
+    <p>It closes so you can answer. Once Claude carries on, it comes back.</p>
+
+    <h3>What if I close it myself?</h3>
+    <p>It stays shut until your next prompt. No hard feelings.</p>
+
+    <h3>What if I'm sharing my screen?</h3>
+    <p>It hides while OBS is open, or while a Zoom share or a full-screen game is on.</p>
+    <p class="warn">It can't see screen shares in Discord, Teams or a browser. Send this before you share:</p>
+    <button class="copy"><b>reels off 1h</b></button>
+
+    <h3>Where are the settings?</h3>
+    <p>In <code>config.json</code>, in the folder you installed from. Your sites, the wait, the countdown, the ding and the window width are all in there. Changes apply from your next prompt.</p>
+    <button class="copy" id="config" hidden><b>config.json, full path</b></button>
+    <p>For <code>reels saved</code>, add this line under the first { with your own name in it:</p>
+    <button class="copy"><b>"saved": "https://www.<wbr>instagram.com/<wbr>YOURNAME/saved/",</b></button>
+
+    <h3>What leaves my PC?</h3>
+    <p>Nothing from While It Cooks. No account and no tracking, and your numbers stay in a file in the install folder. The sites it opens are the real ones, so they see a normal visit from you.</p>
+
+    <h3>Nothing's opening?</h3>
+    <p>Is OBS open? It hides from that. If not, restart Claude Code and give it a longer job. Still nothing? Send <code>reels on</code> in case it's off.</p>
+    <p class="end">Docket ends. Service!</p>
+  </article>
+</main>
+<div class="unseen" role="status" id="say"></div>
+
+<script>
+const say = document.getElementById('say');
+
+// Printed on the docket like a real one.
+document.getElementById('printed').textContent = new Date().toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+
+// This page sits in <install folder>\pages, so the settings are one folder up.
+if (location.protocol === 'file:') {
+  const config = document.getElementById('config');
+  let path = decodeURIComponent(new URL('../config.json', location.href.split(/[?#]/)[0]).pathname).replace(/\//g, '\\');
+  if (/^\\[a-z]:/i.test(path)) path = path.slice(1); // "\C:\..." to "C:\..."
+  config.dataset.text = path;
+  config.hidden = false;
+}
+
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { }
+  const box = document.createElement('textarea'); // the old way, for browsers that say no
+  box.value = text;
+  document.body.append(box);
+  box.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch { }
+  box.remove();
+  return ok;
+}
+
+for (const button of document.querySelectorAll('.copy')) {
+  const name = button.querySelector('b'), label = document.createElement('i');
+  label.textContent = 'copy';
+  button.append(label);
+  let timer;
+  button.onclick = async () => {
+    const text = button.dataset.text || name.textContent, ok = await copy(text);
+    button.focus();
+    if (!ok) { name.textContent = text; getSelection().selectAllChildren(name); }
+    label.textContent = ok ? 'copied' : 'press Ctrl+C';
+    say.textContent = ok ? name.textContent + ' copied' : 'Your browser blocked copying. Press Ctrl+C.';
+    button.classList.add('done');
+    clearTimeout(timer);
+    timer = setTimeout(() => { label.textContent = 'copy'; say.textContent = ''; button.classList.remove('done'); }, 2500);
+  };
+}
+</script>
+</body>
+</html>

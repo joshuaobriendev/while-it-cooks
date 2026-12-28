@@ -1,12 +1,15 @@
 {
   "sites": [
+    "https://www.youtube.com/shorts",
     "https://www.instagram.com/reels/",
-    "https://x.com/",
-    "https://www.youtube.com/shorts"
+    "https://x.com/"
   ],
   "delaySeconds": 10,
   "minShowSeconds": 3,
   "maxMinutes": 10,
+  "countdownSeconds": 3,
+  "sound": true,
   "width": 460,
-  "browser": "auto"
+  "browser": "auto",
+  "hideWhenRunning": ["obs64", "obs32", "Streamlabs Desktop", "CptHost", "bcastdvr"]
 }
